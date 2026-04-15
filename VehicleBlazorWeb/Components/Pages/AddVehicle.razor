@@ -1,0 +1,79 @@
+﻿@page "/add_vehicle"
+@rendermode InteractiveServer
+@using Domain.Models
+@using Framework.Services
+@inject IVehicleService VehicleService
+@inject NavigationManager Navigation
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+
+<h3>Add Vehicle</h3>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="mb-2">
+    <label>Plate Number</label>
+    <InputText class="form-control" @bind-Value="vehicle.PlateNumber" />
+</div>
+
+<div class="mb-2">
+    <label>Model</label>
+    <InputText class="form-control" @bind-Value="vehicle.Model" />
+</div>
+
+<div class="mb-2">
+    <label>Color</label>
+    <InputText class="form-control" @bind-Value="vehicle.Color" />
+</div>
+
+<div class="mb-3">
+    <label>Vehicle Type</label>
+    <InputText class="form-control" @bind-Value="vehicle.VehicleType" />
+</div>
+
+<div>
+    <button class="btn btn-primary" @onclick="SaveAsync" disabled="@isSaving">
+        @(isSaving ? "Saving..." : "Save")
+    </button>
+    <button class="btn btn-secondary ms-2" @onclick="Back">Back</button>
+</div>
+
+@code {
+    Vehicle vehicle = new();
+    bool isSaving = false;
+    string? errorMessage;
+
+    async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(vehicle.PlateNumber) ||
+            string.IsNullOrWhiteSpace(vehicle.Model))
+        {
+            errorMessage = "Plate number and model are required.";
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            await Task.Run(() => VehicleService.CreateVehicle(vehicle));
+            Navigation.NavigateTo("/vehicles", true);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    void Back()
+    {
+        Navigation.NavigateTo("/vehicles");
+    }
+}

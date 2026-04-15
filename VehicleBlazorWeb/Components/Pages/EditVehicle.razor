@@ -1,0 +1,84 @@
+﻿@page "/edit_vehicle/{Id:int}"
+@rendermode InteractiveServer
+@using Domain.Models
+@using Framework.Services
+@inject IVehicleService VehicleService
+@inject NavigationManager Navigation
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+
+<h3>Edit Vehicle</h3>
+
+@if (vehicle == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <EditForm Model="vehicle" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-2">
+            <label>Plate Number</label>
+            <InputText class="form-control" @bind-Value="vehicle.PlateNumber" />
+        </div>
+
+        <div class="mb-2">
+            <label>Model</label>
+            <InputText class="form-control" @bind-Value="vehicle.Model" />
+        </div>
+
+        <div class="mb-2">
+            <label>Color</label>
+            <InputText class="form-control" @bind-Value="vehicle.Color" />
+        </div>
+
+        <div class="mb-3">
+            <label>Vehicle Type</label>
+            <InputText class="form-control" @bind-Value="vehicle.VehicleType" />
+        </div>
+
+        <div>
+            <button class="btn btn-primary" type="submit" disabled="@isSaving">
+                @(isSaving ? "Saving..." : "Save")
+            </button>
+            <button class="btn btn-secondary ms-2" @onclick="Back">Back</button>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    Vehicle? vehicle;
+    bool isSaving = false;
+
+    protected override void OnInitialized()
+    {
+        vehicle = VehicleService.GetVehicles()
+            .FirstOrDefault(v => v.VehicleId == Id);
+    }
+
+    async Task SaveAsync()
+    {
+        if (vehicle == null) return;
+
+        isSaving = true;
+
+        try
+        {
+            await Task.Run(() => VehicleService.EditVehicle(vehicle));
+            Navigation.NavigateTo("/vehicles", true);
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    void Back()
+    {
+        Navigation.NavigateTo("/vehicles");
+    }
+}
